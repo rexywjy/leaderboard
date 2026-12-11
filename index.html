@@ -78,7 +78,23 @@ body[data-view="display"]{overflow:hidden}
 .row .shine{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0}
 .row.r1 .shine{opacity:1;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.16) 50%,transparent 65%);background-size:250% 100%;animation:sweep 4.5s ease-in-out infinite}
 @keyframes sweep{0%{background-position:120% 0}60%,100%{background-position:-120% 0}}
-.row > .rank,.row > .info,.row > .right{position:relative;z-index:2}
+.row > .rank,.row > .info,.row > .turn,.row > .right{position:relative;z-index:2}
+.row > .right{grid-column:-2}
+/* play order ("giliran"): its own column right after the longest name, so badges line up */
+.d-board.with-turn .row{grid-template-columns:calc(var(--rh)*1.05) minmax(0,var(--nw,1fr)) auto minmax(0,1fr) auto}
+.turn{display:none;align-items:center;gap:calc(var(--rh)*.09);height:calc(var(--rh)*.58);padding:0 calc(var(--rh)*.18) 0 calc(var(--rh)*.16);border-radius:calc(var(--rh)*.16);
+  background:linear-gradient(135deg,rgba(34,211,238,.3),rgba(139,92,246,.38));border:1px solid rgba(165,243,252,.6);
+  box-shadow:0 0 2.2vh rgba(34,211,238,.35),inset 0 0 1.4vh rgba(255,255,255,.08);white-space:nowrap}
+.d-board.with-turn .turn{display:inline-flex}
+.turn small{font-size:calc(var(--rh)*.13);font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#a5f3fc}
+.turn b{font-size:calc(var(--rh)*.38);font-weight:900;min-width:1.25em;text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 0 1.5vh rgba(165,243,252,.6)}
+.d-board.compact .turn small{display:none}
+.turn.pop{animation:popIn .6s cubic-bezier(.34,1.56,.64,1) both}
+.turn.spin{animation:turnShake .14s linear infinite}
+.turn.spin b{color:#a5f3fc;filter:blur(.5px)}
+.turn.land{animation:turnLand .7s cubic-bezier(.22,1,.36,1)}
+@keyframes turnShake{0%,100%{transform:translateY(0)}50%{transform:translateY(-7%)}}
+@keyframes turnLand{0%{transform:scale(1.4);box-shadow:0 0 0 .4vh rgba(165,243,252,.9),0 0 6vh rgba(34,211,238,.9)}100%{transform:scale(1);box-shadow:0 0 2.2vh rgba(34,211,238,.35),inset 0 0 1.4vh rgba(255,255,255,.08)}}
 .rank{width:calc(var(--rh)*.76);height:calc(var(--rh)*.76);border-radius:50%;display:grid;place-items:center;justify-self:center;font-weight:900;font-size:calc(var(--rh)*.38);background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.22);font-variant-numeric:tabular-nums;transition:background .6s,color .6s,box-shadow .6s}
 .row.r1{border-color:rgba(255,209,102,.7);box-shadow:0 0 0 1px rgba(255,209,102,.35),0 0 calc(var(--rh)*.45) rgba(255,209,102,.28)}
 .row.r1 .rank{background:radial-gradient(circle at 30% 28%,#fff6d1,#ffd166 42%,#d08c00);color:#3a2600;border-color:#fff0b3;box-shadow:0 0 calc(var(--rh)*.35) rgba(255,209,102,.7)}
@@ -244,6 +260,13 @@ input[type=color]::-moz-color-swatch{border:2px solid rgba(255,255,255,.4);borde
 .card-head-row h3{margin:0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#1f1a4a;border:1px solid var(--line);padding:10px 18px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .25s,transform .25s;z-index:100;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%)}
+.order-list{list-style:none;margin:12px 0 10px;padding:0;display:grid;grid-auto-flow:column;grid-template-columns:1fr 1fr;gap:6px}
+.order-list li{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid var(--line);min-width:0;font-weight:600}
+.order-list li.flash{animation:flash .8s}
+.order-list b{display:grid;place-items:center;min-width:24px;height:24px;border-radius:7px;flex-shrink:0;background:linear-gradient(135deg,rgba(34,211,238,.35),rgba(139,92,246,.45));border:1px solid rgba(165,243,252,.5);font-size:12px;font-weight:900}
+.order-list i{width:10px;height:10px;border-radius:50%;background:var(--c);flex-shrink:0}
+.order-list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#aOrderBody[hidden]{display:none}
 kbd{background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:12px}
 </style>
 </head>
@@ -312,6 +335,18 @@ kbd{background:rgba(255,255,255,.1);border:1px solid var(--line);border-radius:5
       <div class="card">
         <h3>Pratinjau proyektor</h3>
         <div class="preview" id="aPreviewBox"><iframe id="aPreview" title="Pratinjau layar proyektor" tabindex="-1"></iframe></div>
+      </div>
+
+      <div class="card">
+        <h3>Urutan bermain <button class="btn sm" id="aShuffle" hidden>🎲 Acak ulang</button></h3>
+        <label class="switch">
+          <input type="checkbox" id="aOrder"><span class="tg"></span><span>Tampilkan giliran bermain di papan skor</span>
+        </label>
+        <div id="aOrderBody">
+          <ol class="order-list" id="aOrderList"></ol>
+          <button class="btn sm" id="aOrderReset">↺ Samakan dengan urutan daftar peserta</button>
+        </div>
+        <p class="hint">Saat pertama dinyalakan, urutan langsung diacak. Badge angka giliran muncul di sebelah kanan nama peserta.</p>
       </div>
 
       <div class="card">
@@ -427,7 +462,8 @@ function defaultState(){
   const participants = Array.from({length: 7}, (_, i) => ({id: uid(), name: `Peserta ${i + 1}`, color: PALETTE[i % PALETTE.length]}));
   const rounds = [1, 2, 3].map(i => ({id: uid(), name: `Babak ${i}`}));
   return {title: 'GRAND FINAL', subtitle: 'Live Leaderboard', participants, rounds, scores: {},
-          activeRound: rounds[0].id, mode: 'total', screen: 'board', hideScores: false, live: true};
+          activeRound: rounds[0].id, mode: 'total', screen: 'board', hideScores: false, live: true,
+          showOrder: false, playOrder: []};
 }
 function normalize(o){
   const d = defaultState();
@@ -446,7 +482,27 @@ function normalize(o){
   if(!['title', 'board', 'podium'].includes(s.screen)) s.screen = 'board';
   s.title = String(s.title ?? ''); s.subtitle = String(s.subtitle ?? '');
   s.hideScores = !!s.hideScores; s.live = s.live !== false;
+  s.showOrder = !!s.showOrder;
+  s.playOrder = Array.isArray(s.playOrder) ? s.playOrder.map(String) : [];
   return s;
+}
+/** Play order as participant ids: unknown ids dropped, participants not yet in it appended. */
+function playOrder(s){
+  const known = new Set(s.participants.map(p => p.id)), seen = new Set();
+  const out = s.playOrder.filter(id => known.has(id) && !seen.has(id) && seen.add(id));
+  s.participants.forEach(p => { if(!seen.has(p.id)) out.push(p.id); });
+  return out;
+}
+/** A random play order that differs from the current one (when there are 2+ participants). */
+function shuffledOrder(s){
+  const cur = playOrder(s);
+  if(cur.length < 2) return cur;
+  let a;
+  do {
+    a = cur.slice();
+    for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  } while(a.join() === cur.join());
+  return a;
 }
 const scoreOf = (s, rid, pid) => { const v = s.scores[rid] && s.scores[rid][pid]; return typeof v === 'number' && isFinite(v) ? v : undefined; };
 
@@ -555,6 +611,7 @@ const Confetti = (() => {
 /* ================= DISPLAY ================= */
 const Display = (() => {
   let inited = false, raw = null, st = null, first = true, lastScreen = null, lastLeader = null, podiumKey = '', demo = null, namesHtml = '';
+  let turnShown = false, turnPrev = [];
   const rows = new Map();
   const root = () => $('#display');
 
@@ -594,6 +651,7 @@ const Display = (() => {
       (s.scores[s.rounds[1].id] ||= {})[p.id] = 50 + Math.round(Math.random() * 40);
     });
     s.activeRound = s.rounds[1].id;
+    s.showOrder = true; s.playOrder = shuffledOrder(s);
     const parts = mode.split(':');
     if(['title', 'board', 'podium'].includes(parts[1])) s.screen = parts[1];
     demo = s; st = normalize(JSON.parse(JSON.stringify(s))); render();
@@ -648,11 +706,36 @@ const Display = (() => {
     el.className = 'row enter';
     el.innerHTML = '<div class="fill"></div><div class="shine"></div><div class="rank"><span></span></div>' +
       '<div class="info"><div class="name"><span class="nm"></span><span class="crown">👑</span></div><div class="chips"></div></div>' +
+      '<div class="turn"><small>Giliran</small><b></b></div>' +
       '<div class="right"><div class="tags"><span class="move"></span><span class="delta"></span></div><div class="score">0</div></div>';
-    el.addEventListener('animationend', e => { if(e.animationName === 'rowIn') el.classList.remove('enter'); if(e.animationName === 'bump') el.classList.remove('bump'); });
-    return {el, rankEl: $('.rank span', el), nameEl: $('.nm', el), chipsEl: $('.chips', el), moveEl: $('.move', el),
-            deltaEl: $('.delta', el), scoreEl: $('.score', el), fillEl: $('.fill', el),
-            shown: 0, lastScore: undefined, lastRank: undefined, wasHidden: false, raf: 0, tD: 0, tM: 0, pos: 0};
+    el.addEventListener('animationend', e => {
+      if(e.animationName === 'rowIn') el.classList.remove('enter');
+      if(e.animationName === 'bump') el.classList.remove('bump');
+      if(e.animationName === 'popIn' && e.target.classList.contains('turn')){ e.target.classList.remove('pop'); e.target.style.animationDelay = ''; }
+      if(e.animationName === 'turnLand') e.target.classList.remove('land');
+    });
+    return {el, rankEl: $('.rank span', el), nameEl: $('.nm', el), crownEl: $('.crown', el), chipsEl: $('.chips', el), moveEl: $('.move', el),
+            deltaEl: $('.delta', el), scoreEl: $('.score', el), fillEl: $('.fill', el), turnEl: $('.turn', el), turnNum: $('.turn b', el),
+            shown: 0, lastScore: undefined, lastRank: undefined, wasHidden: false, raf: 0, tD: 0, tM: 0, pos: 0, turn: 0, iT: 0, tT: 0};
+  }
+
+  /** mode: '' just set the number, 'pop' appear, 'spin' slot-machine shuffle then land. k staggers rows top to bottom. */
+  function setTurn(r, n, mode, k, count){
+    r.turn = n;
+    const el = r.turnEl;
+    const stopSpin = () => { clearInterval(r.iT); clearTimeout(r.tT); r.iT = 0; el.classList.remove('spin'); };
+    if(mode === 'spin'){
+      stopSpin(); el.classList.remove('pop', 'land'); el.style.animationDelay = ''; el.classList.add('spin');
+      r.iT = setInterval(() => { r.turnNum.textContent = 1 + Math.floor(Math.random() * count); }, 70);
+      r.tT = setTimeout(() => {
+        stopSpin(); r.turnNum.textContent = r.turn;
+        void el.offsetWidth; el.classList.add('land');
+      }, 900 + k * 120);
+    } else if(mode === 'pop'){
+      stopSpin(); r.turnNum.textContent = n;
+      el.classList.remove('pop', 'land'); el.style.animationDelay = (k * 90) + 'ms';
+      void el.offsetWidth; el.classList.add('pop');
+    } else if(!r.iT) r.turnNum.textContent = n;
   }
 
   function renderBoard(){
@@ -669,6 +752,16 @@ const Display = (() => {
 
     const ar = s.rounds.find(r => r.id === s.activeRound);
     const showMedals = !hidden && max > 0;
+
+    const showTurn = s.showOrder && list.length > 0;
+    const ord = playOrder(s);
+    const turnOf = new Map(ord.map((id, i) => [id, i + 1]));
+    // Spin only on a real reshuffle: adding/removing a participant keeps everyone else's relative order.
+    const inNew = new Set(ord), inPrev = new Set(turnPrev);
+    const reshuffled = ord.filter(id => inPrev.has(id)).join() !== turnPrev.filter(id => inNew.has(id)).join();
+    const turnMode = first || !showTurn ? '' : !turnShown ? 'pop' : reshuffled ? 'spin' : '';
+    board.classList.toggle('with-turn', showTurn);
+    turnShown = showTurn; turnPrev = ord;
 
     order.forEach((x, k) => {
       let r = rows.get(x.p.id);
@@ -687,15 +780,21 @@ const Display = (() => {
       r.rankEl.textContent = hidden ? '?' : (max > 0 ? x.rank : k + 1);
 
       // breakdown line
+      // (wrapped in one span so layout() can measure its natural width)
+      let chips;
       if(s.mode === 'total' && s.rounds.length > 1){
-        r.chipsEl.innerHTML = s.rounds.map((rd, j) => {
+        chips = s.rounds.map((rd, j) => {
           const v = x.per[j];
           const val = hidden ? '•••' : (v === undefined ? '–' : fmt(v));
           return `<span class="${rd.id === s.activeRound ? 'cur' : ''}">${esc(rd.name)} <b>${val}</b></span>`;
         }).join('&nbsp;&nbsp;·&nbsp;&nbsp;');
       } else if(s.mode === 'round'){
-        r.chipsEl.innerHTML = `Total semua babak <b>${hidden ? '•••' : fmt(x.total)}</b>`;
-      } else r.chipsEl.innerHTML = ar ? esc(ar.name) : '';
+        chips = `Total semua babak <b>${hidden ? '•••' : fmt(x.total)}</b>`;
+      } else chips = ar ? esc(ar.name) : '';
+      r.chipsEl.innerHTML = `<span>${chips}</span>`;
+
+      // play order badge
+      setTurn(r, turnOf.get(x.p.id) || 0, turnMode, k, list.length);
 
       // bar
       el.querySelector('.fill').style.setProperty('--w', hidden ? '0%' : (max > 0 ? Math.max(0, x.score / max * 100) : 0) + '%');
@@ -763,6 +862,18 @@ const Display = (() => {
     const offset = Math.max(0, (H - total) / 2);
     board.style.setProperty('--rh', rh + 'px');
     for(const r of rows.values()) r.el.style.setProperty('--y', (offset + r.pos * (rh + gap)) + 'px');
+    if(board.classList.contains('with-turn')){
+      // Name column = widest name (or breakdown line) on the board, so every badge sits in one straight column.
+      // offset* ignore transforms, so row animations don't skew this.
+      let w = 0;
+      for(const r of rows.values()){
+        const nameEnd = r.crownEl.offsetWidth ? r.crownEl.offsetLeft + r.crownEl.offsetWidth : r.nameEl.offsetLeft + r.nameEl.offsetWidth;
+        const ch = r.chipsEl.firstElementChild;
+        w = Math.max(w, nameEnd - r.nameEl.offsetLeft, ch ? ch.offsetLeft + ch.offsetWidth - r.nameEl.offsetLeft : 0);
+      }
+      board.style.setProperty('--nw', Math.ceil(w) + 2 + 'px');
+      board.classList.toggle('compact', rh < 56);
+    }
   }
 
   function renderPodium(entering){
@@ -819,12 +930,14 @@ const Admin = (() => {
   function publish(){ clearTimeout(pubTimer); store(KEY_LIVE, liveCopy()); notify(); updateDirty(); }
   function pushControls(){
     const cur = load(KEY_LIVE) || liveCopy();
-    Object.assign(cur, {screen: s.screen, mode: s.mode, hideScores: s.hideScores, activeRound: s.activeRound, stamp: Date.now()});
+    Object.assign(cur, {screen: s.screen, mode: s.mode, hideScores: s.hideScores, activeRound: s.activeRound,
+                        showOrder: s.showOrder, playOrder: s.playOrder, stamp: Date.now()});
     store(KEY_LIVE, cur); notify();
   }
-  /** kind: 'content' (scores, names...) or 'control' (screen/mode/hide/active round). */
+  /** kind: 'content' (scores, names...) or 'control' (screen/mode/hide/active round/play order). */
   function changed(kind, debounce){
     store(KEY_DRAFT, s);
+    renderOrder();
     if(s.live){
       clearTimeout(pubTimer);
       if(debounce) pubTimer = setTimeout(publish, 500); else publish();
@@ -849,8 +962,19 @@ const Admin = (() => {
   /* ---- rendering ---- */
   function renderAll(){
     $('#aTitle').value = s.title; $('#aSubtitle').value = s.subtitle;
-    $('#aLive').checked = s.live; $('#aHide').checked = s.hideScores;
-    renderControls(); renderRounds(); renderTable(); updateDirty();
+    $('#aLive').checked = s.live; $('#aHide').checked = s.hideScores; $('#aOrder').checked = s.showOrder;
+    renderControls(); renderRounds(); renderTable(); renderOrder(); updateDirty();
+  }
+  function renderOrder(flash){
+    const ids = playOrder(s), byId = new Map(s.participants.map(p => [p.id, p]));
+    $('#aShuffle').hidden = !s.showOrder;
+    $('#aOrderBody').hidden = !s.showOrder;
+    const list = $('#aOrderList');
+    list.style.gridTemplateRows = `repeat(${Math.ceil(ids.length / 2)}, auto)`;
+    list.innerHTML = ids.map((id, i) => {
+      const p = byId.get(id);
+      return `<li class="${flash ? 'flash' : ''}" style="--c:${esc(p.color)}${flash ? `;animation-delay:${i * 40}ms` : ''}"><b>${i + 1}</b><i></i><span>${esc(p.name) || '&nbsp;'}</span></li>`;
+    }).join('');
   }
   function renderControls(){
     document.querySelectorAll('#admin .seg[data-ctl]').forEach(seg => {
@@ -903,6 +1027,7 @@ const Admin = (() => {
   const hasScores = pid => Object.values(s.scores).some(m => m && typeof m[pid] === 'number');
   function removeParticipants(ids){
     s.participants = s.participants.filter(p => !ids.includes(p.id));
+    s.playOrder = s.playOrder.filter(id => !ids.includes(id));
     Object.values(s.scores).forEach(m => { if(m) ids.forEach(id => delete m[id]); });
   }
   function setCount(n){
@@ -937,6 +1062,20 @@ const Admin = (() => {
       if(!w) toast('Pop-up diblokir. Izinkan pop-up atau buka halaman ini dengan #display');
     });
     $('#aHide').addEventListener('change', e => { s.hideScores = e.target.checked; changed('control'); });
+    $('#aOrder').addEventListener('change', e => {
+      s.showOrder = e.target.checked;
+      if(s.showOrder && !s.playOrder.length) s.playOrder = shuffledOrder(s);
+      changed('control');
+      toast(s.showOrder ? 'Giliran bermain tampil di papan skor' : 'Giliran bermain disembunyikan');
+    });
+    $('#aShuffle').addEventListener('click', () => {
+      s.playOrder = shuffledOrder(s); changed('control'); renderOrder(true);
+      toast('🎲 Urutan bermain diacak ulang');
+    });
+    $('#aOrderReset').addEventListener('click', () => {
+      s.playOrder = s.participants.map(p => p.id); changed('control'); renderOrder(true);
+      toast('Urutan bermain mengikuti daftar peserta');
+    });
     document.querySelectorAll('#admin .seg[data-ctl]').forEach(seg => seg.addEventListener('click', e => {
       const b = e.target.closest('button'); if(!b) return;
       s[seg.dataset.ctl] = b.dataset.v; renderControls(); changed('control');

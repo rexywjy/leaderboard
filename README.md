@@ -23,6 +23,7 @@ Kedua jendela harus dibuka di browser yang sama dan di laptop yang sama.
 - **Tampilan proyektor**: Judul (perkenalan finalis), Papan Skor, dan Podium Juara (dengan confetti).
 - **Peringkat dihitung dari**: total semua babak, atau babak aktif saja.
 - **Sembunyikan nilai**: untuk momen tegang. Saat dimunculkan lagi, angkanya berhitung naik dari nol.
+- **Urutan bermain**: nyalakan di kartu "Urutan bermain" untuk menampilkan badge **Giliran** di sebelah kanan nama setiap peserta (sejajar vertikal). Saat pertama dinyalakan urutan langsung diacak; klik **🎲 Acak ulang** kapan saja untuk mengacak lagi (di proyektor angkanya berputar dulu seperti mesin slot). Ada juga tombol untuk menyamakan urutan dengan daftar peserta. Urutan ini langsung tayang walau Live otomatis sedang mati.
 - **Live otomatis**: jika dimatikan, perubahan nilai baru tampil setelah klik **Tayangkan perubahan**.
 - **Simpan / muat cadangan** dalam bentuk file .json. Data juga tersimpan otomatis di browser.
 - **Mode demo**: buka `index.html#demo` untuk mencoba tampilan dengan data contoh.
